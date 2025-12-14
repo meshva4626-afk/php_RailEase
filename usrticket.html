@@ -1,0 +1,101 @@
+<?php
+$server = "localhost";
+$username = "root";
+$password = "";
+$dbname = "railway";
+
+$con = new mysqli($server, $username, $password, $dbname);
+if ($con->connect_error) {
+    die("Connection failed: " . $con->connect_error);
+}
+
+$pnr = $_GET['pnr'] ?? '';
+
+$booking = null;
+$passengers = [];
+
+if ($pnr) {
+    $result = $con->query("SELECT * FROM bookings WHERE pnr='$pnr'");
+    if ($result->num_rows > 0) {
+        $booking = $result->fetch_assoc();
+        $passengers = $con->query("SELECT * FROM passengers WHERE booking_pnr='$pnr'");
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Boarding Pass</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f9; padding: 30px; }
+    .ticket { max-width: 750px; margin: auto; background: #fff; border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15); overflow: hidden; border: 2px solid #007bff; }
+    .header { background: linear-gradient(135deg, #007bff, #0056b3); color: #fff; padding: 20px; text-align: center; }
+    .header h2 { margin: 0; font-size: 26px; }
+    .details { display: flex; flex-wrap: wrap; padding: 20px; }
+    .details div { flex: 1 1 45%; margin-bottom: 12px; }
+    .label { font-size: 12px; color: #666; text-transform: uppercase; }
+    .value { font-size: 17px; font-weight: bold; color: #222; }
+    .passenger-list { padding: 20px; border-top: 1px dashed #ccc; }
+    table { width: 100%; border-collapse: collapse; }
+    table th, table td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+    table th { background: #f9fafb; }
+    .footer { background: #f1f1f1; padding: 15px; text-align: center; color: #555; font-size: 14px; }
+    .download-btn { display: block; margin: 20px auto; padding: 12px 20px;
+      background: #28a745; color: #fff; border: none; border-radius: 8px;
+      font-size: 16px; cursor: pointer; }
+    .download-btn:hover { background: #1e7e34; }
+  </style>
+</head>
+<body>
+
+<?php if ($booking) { ?>
+<div class="ticket" id="ticketDiv">
+  <div class="header">
+    <h2>🚆 Indian Railway Boarding Pass</h2>
+    <p>PNR: <strong><?php echo $booking['pnr']; ?></strong></p>
+  </div>
+
+  <div class="details">
+    <div><div class="label">From</div><div class="value"><?php echo $booking['from_station']; ?></div></div>
+    <div><div class="label">To</div><div class="value"><?php echo $booking['to_station']; ?></div></div>
+    <div><div class="label">Date</div><div class="value"><?php echo $booking['journey_date']; ?></div></div>
+    <div><div class="label">Coach/Seat</div><div class="value">Will be allotted at chart</div></div>
+  </div>
+
+  <div class="passenger-list">
+    <h3>Passenger Details</h3>
+    <table>
+      <tr><th>Name</th><th>Age</th><th>Aadhaar</th></tr>
+      <?php while ($p = $passengers->fetch_assoc()) { ?>
+        <tr>
+          <td><?php echo $p['pname']; ?></td>
+          <td><?php echo $p['page']; ?></td>
+          <td><?php echo $p['paadhar']; ?></td>
+        </tr>
+      <?php } ?>
+    </table>
+  </div>
+
+  <div class="footer">
+    Have a safe journey! ✨ | Indian Railways
+  </div>
+</div>
+
+<button class="download-btn" onclick="generatePDF()">⬇ Download Ticket</button>
+<?php } else { ?>
+  <p style="text-align:center; font-size:18px; color:red;">Invalid PNR or Ticket Not Found</p>
+<?php } ?>
+
+<!-- PDF Script -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+function generatePDF(){
+  const element = document.getElementById("ticketDiv");
+  html2pdf().from(element).save("boarding_pass_<?php echo $pnr; ?>.pdf");
+}
+</script>
+
+</body>
+</html>
